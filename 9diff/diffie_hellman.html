@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Diffie-Hellman Key Exchange</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; line-height: 1.6; }
+        input { padding: 6px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+        button { padding: 10px 15px; background: #0056b3; color: white; border: none; cursor: pointer; margin-top: 10px; }
+        .box { background: #f4f4f4; padding: 15px; border-radius: 5px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h2>Diffie-Hellman Key Exchange (Alice vs. Bob)</h2>
+    
+    <label>Public Prime (p):</label>
+    <input type="number" id="prime" value="23">
+    
+    <label>Public Primitive Root / Generator (g):</label>
+    <input type="number" id="generator" value="5">
+    
+    <label><strong>Alice (You)</strong> - Enter Private Key (a):</label>
+    <input type="number" id="alicePrivate" value="6">
+
+    <button onclick="exchangeKeys()">Perform Key Exchange</button>
+
+    <div class="box" id="output" style="display:none;"></div>
+
+    <script>
+        // Modular exponentiation: (base^exp) % mod using BigInt
+        function modPow(base, exp, mod) {
+            let result = 1n;
+            base = base % mod;
+            while (exp > 0n) {
+                if (exp % 2n === 1n) result = (result * base) % mod;
+                exp = exp / 2n;
+                base = (base * base) % mod;
+            }
+            return result;
+        }
+
+        function exchangeKeys() {
+            const p = BigInt(document.getElementById("prime").value);
+            const g = BigInt(document.getElementById("generator").value);
+            const a = BigInt(document.getElementById("alicePrivate").value);
+
+            // Bob (JavaScript App) generates a random private key b between 2 and p-2
+            const b = BigInt(Math.floor(Math.random() * (Number(p) - 3)) + 2);
+
+            // Public keys calculated: A = g^a mod p, B = g^b mod p
+            const A = modPow(g, a, p);
+            const B = modPow(g, b, p);
+
+            // Shared secrets calculated independently
+            const aliceSharedSecret = modPow(B, a, p);
+            const bobSharedSecret   = modPow(A, b, p);
+
+            const out = document.getElementById("output");
+            out.style.display = "block";
+            out.innerHTML = `
+                <p><strong>Bob's Generated Private Key (b):</strong> ${b}</p>
+                <p><strong>Alice's Public Key (A = g^a mod p):</strong> ${A}</p>
+                <p><strong>Bob's Public Key (B = g^b mod p):</strong> ${B}</p>
+                <hr>
+                <p><strong>Alice's Computed Shared Secret (B^a mod p):</strong> ${aliceSharedSecret}</p>
+                <p><strong>Bob's Computed Shared Secret (A^b mod p):</strong> ${bobSharedSecret}</p>
+                <p><strong>Status:</strong> ${aliceSharedSecret === bobSharedSecret ? "✅ Keys Match!" : "❌ Mismatch"}</p>
+            `;
+        }
+    </script>
+</body>
+</html>
